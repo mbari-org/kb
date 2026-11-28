@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, use } from 'react'
+import { useCallback, useEffect, useRef, useState, use } from 'react'
 
 import Stack from '@mui/material/Stack'
 
@@ -8,11 +8,15 @@ import ConceptsTree from '@/components/kb/panels/concepts/sidebar/tree/ConceptsT
 import SidebarSelectAuxiliary from '@/components/kb/panels/concepts/sidebar/select/SidebarSelectAuxiliary'
 
 import ConceptContext from '@/contexts/panels/concepts/ConceptContext'
+import RefreshContext from '@/contexts/refresh/RefreshContext'
 import SelectedContext from '@/contexts/selected/SelectedContext'
 
-const ConceptsSidebar = ({ notice = null }) => {
+import CONFIG from '@/lib/config'
+
+const ConceptsSidebar = () => {
   const { concept, prepareConceptSwitch } = use(ConceptContext)
   const { concepts, updateSelected } = use(SelectedContext)
+  const { clearWasRefreshed, wasRefreshed } = use(RefreshContext)
 
   const [autoExpand, setAutoExpand] = useState(null)
 
@@ -25,6 +29,12 @@ const ConceptsSidebar = ({ notice = null }) => {
   const handleScroll = useCallback(() => {
     scrollToConceptRef.current?.()
   }, [])
+
+  useEffect(() => {
+    if (!wasRefreshed) return
+    const timer = setTimeout(clearWasRefreshed, 5000)
+    return () => clearTimeout(timer)
+  }, [clearWasRefreshed, wasRefreshed])
 
   if (!concept) return null
 
@@ -44,14 +54,14 @@ const ConceptsSidebar = ({ notice = null }) => {
   }
 
   return (
-    <Stack sx={{ gap: 1, height: '100%', ml: 1, mr: 1, pt: 3.05 }}>
+    <Stack sx={{ gap: 1, height: '100%', ml: 1, mr: 1, position: 'relative', pt: 3.05 }}>
+      <ConceptNotice message={wasRefreshed ? CONFIG.PANELS.CONCEPTS.NOTICE.REFRESHED : null} />
       <ConceptSelect
         auxiliaryComponent={<SidebarSelectAuxiliary concepts={concepts} onScrollToConcept={handleScroll} />}
         conceptName={concept.name}
         doConceptSelected={doConceptSelected}
         width='auto'
       />
-      <ConceptNotice message={notice} />
       <ConceptsTree autoExpand={autoExpand} registerScrollFn={registerScrollFn} setAutoExpand={setAutoExpand} />
     </Stack>
   )

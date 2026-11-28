@@ -1,4 +1,4 @@
-import { use, useMemo, useState } from 'react'
+import { use, useCallback, useMemo, useState } from 'react'
 import { puid } from 'puid-js'
 import { useErrorBoundary } from 'react-error-boundary'
 
@@ -13,6 +13,9 @@ const RefreshProvider = ({ children }) => {
   const { savePreferencesRef } = use(UserContext)
 
   const [refreshKey, setRefreshKey] = useState(() => id24())
+  const [wasRefreshed, setWasRefreshed] = useState(false)
+
+  const clearWasRefreshed = useCallback(() => setWasRefreshed(false), [])
 
   const value = useMemo(
     () => ({
@@ -32,10 +35,13 @@ const RefreshProvider = ({ children }) => {
             return
           }
         }
+        setWasRefreshed(true)
         setRefreshKey(id24())
       },
+      clearWasRefreshed,
+      wasRefreshed,
     }),
-    [savePreferencesRef, showBoundary]
+    [clearWasRefreshed, savePreferencesRef, showBoundary, wasRefreshed]
   )
 
   return (

@@ -20,6 +20,7 @@ import ConceptModalProcessingContext from '@/contexts/panels/concepts/modal/Conc
 import PanelDataContext from '@/contexts/panel/data/PanelDataContext'
 import SelectedContext from '@/contexts/selected/SelectedContext'
 import SelectedSettingsContext from '@/contexts/selected/SelectedSettingsContext'
+import RefreshContext from '@/contexts/refresh/RefreshContext'
 import TaxonomyContext from '@/contexts/taxonomy/TaxonomyContext'
 import UserContext from '@/contexts/user/UserContext'
 
@@ -291,6 +292,7 @@ const TestWrapper = ({ children, pendingFn = () => [] }) => {
           <ConfigContext.Provider value={mockConfigValue}>
             <AppModalContext.Provider value={mockAppModalValue}>
               <PanelDataContext.Provider value={mockPanelDataValue}>
+                <RefreshContext.Provider value={ { refresh: vi.fn(() => Promise.resolve()), wasRefreshed: false, clearWasRefreshed: vi.fn() } }>
                 <TaxonomyContext.Provider value={mockTaxonomyValue}>
                   <ConceptModalContext.Provider value={mockConceptModalValue}>
                     <ConceptModalDataContext.Provider value={mockConceptModalDataValue}>
@@ -325,6 +327,7 @@ const TestWrapper = ({ children, pendingFn = () => [] }) => {
                     </ConceptModalDataContext.Provider>
                   </ConceptModalContext.Provider>
                 </TaxonomyContext.Provider>
+                </RefreshContext.Provider>
               </PanelDataContext.Provider>
             </AppModalContext.Provider>
           </ConfigContext.Provider>

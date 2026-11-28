@@ -7,7 +7,13 @@ const ConceptNotice = ({ message }) => {
   if (!message) return null
 
   return (
-    <Typography aria-label={message} color={theme.concept.color.pending} role='status' variant='caption'>
+    <Typography
+      aria-label={message}
+      color='primary'
+      role='status'
+      sx={{ fontWeight: 'bold', position: 'absolute', top: theme.spacing(0.5), ml: 1.5 }}
+      variant='body1'
+    >
       {message}
     </Typography>
   )
