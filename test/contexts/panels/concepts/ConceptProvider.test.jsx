@@ -12,7 +12,8 @@ import SelectedContext from '@/contexts/selected/SelectedContext'
 import TaxonomyContext from '@/contexts/taxonomy/TaxonomyContext'
 import UserContext from '@/contexts/user/UserContext'
 import { SELECTED } from '@/lib/constants/selected.js'
-import { getConceptPhylogenyUp } from '@/lib/api/concept'
+import { PANEL_DATA } from '@/lib/constants/panelData.js'
+import { getConceptById, getConceptPhylogenyUp } from '@/lib/api/concept'
 
 const { showBoundaryMock } = vi.hoisted(() => ({
   showBoundaryMock: vi.fn(),
@@ -41,6 +42,11 @@ const concept = {
 const ConceptProbe = () => {
   const value = use(ConceptContext)
   return <div data-testid='concept-name'>{value.concept?.name || ''}</div>
+}
+
+const StaleNameProbe = () => {
+  const { staleConceptName } = use(ConceptContext)
+  return <div data-testid='stale-name'>{staleConceptName || ''}</div>
 }
 
 const RenameProbe = ({ selectedRef }) => {
@@ -85,7 +91,14 @@ const SerializeProbe = ({ selectedRef }) => {
   )
 }
 
-const renderProvider = ({ apiPayload, probe, selectedName = 'dingo', selectedRef, taxonomyValue }) => {
+const renderProvider = ({
+  apiPayload,
+  probe,
+  refreshData = vi.fn(async () => ({ pendingHistory: [] })),
+  selectedName = 'dingo',
+  selectedRef,
+  taxonomyValue,
+}) => {
   const selectionRef = selectedRef || { current: selectedName }
   const beginProcessing = vi.fn(() => vi.fn())
   const ensureConceptRealizations = vi.fn(async () => [])
@@ -112,6 +125,7 @@ const renderProvider = ({ apiPayload, probe, selectedName = 'dingo', selectedRef
               getConceptTemplates,
               pendingHistory: [],
               realizationsByConcept: {},
+              refreshData,
             }}
           >
             <SelectedContext.Provider
@@ -280,5 +294,29 @@ describe('ConceptProvider', () => {
 
     expect(updateSelected).not.toHaveBeenCalledWith({ concept: 'doggo' })
     expect(ensureConceptRealizations).toHaveBeenCalledTimes(1)
+  })
+
+  it('probes the server on a cache hit and flags the concept stale when its lastUpdated differs', async () => {
+    const cached = { ...concept, id: 7, lastUpdated: '2026-11-28T09:00:00Z' }
+    const apiPayload = vi.fn(async fn => (fn === getConceptById ? { lastUpdated: '2026-11-28T10:00:00Z' } : {}))
+    const invalidateConcept = vi.fn(async () => {})
+    const taxonomyValue = {
+      invalidateConcept,
+      getConcept: () => cached,
+      getConceptPath: () => null,
+      getConceptPrimaryName: () => 'dingo',
+      isConceptLoaded: () => true,
+      loadConcept: vi.fn(async () => cached),
+      taxonomy: { rootName: 'root' },
+    }
+
+    const refreshData = vi.fn(async () => ({ pendingHistory: [] }))
+    renderProvider({ apiPayload, probe: <StaleNameProbe />, refreshData, taxonomyValue })
+
+    await waitFor(() => {
+      expect(apiPayload).toHaveBeenCalledWith(getConceptById, 7)
+      expect(refreshData).toHaveBeenCalledWith(PANEL_DATA.PENDING_HISTORY)
+      expect(invalidateConcept).toHaveBeenCalledWith('dingo')
+    })
   })
 })

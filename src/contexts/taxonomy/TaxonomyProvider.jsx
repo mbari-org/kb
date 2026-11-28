@@ -5,6 +5,7 @@ import TaxonomyContext from './TaxonomyContext'
 
 import ConfigContext from '@/contexts/config/ConfigContext'
 
+import { getConceptById } from '@/lib/api/concept'
 import { loadConceptNames } from '@/lib/model/aliases'
 import { getConcept as apiConcept, sortConceptChildren } from '@/lib/model/concept'
 
@@ -88,10 +89,13 @@ const TaxonomyProvider = ({ children }) => {
   )
 
   const conceptEditsRefresh = useCallback(
-    async (freshConcept, staleConcept, createdChildPayloads = {}) => {
-      if (freshConcept === staleConcept) {
-        return { concept: freshConcept, taxonomy: taxonomyRef.current }
+    async (editedConcept, staleConcept, createdChildPayloads = {}) => {
+      if (editedConcept === staleConcept) {
+        return { concept: editedConcept, taxonomy: taxonomyRef.current }
       }
+
+      const { lastUpdated } = await apiFns.apiPayload(getConceptById, editedConcept.id)
+      const freshConcept = { ...editedConcept, lastUpdated }
 
       let producedTaxonomy = null
       const committedTaxonomy = await enqueueTaxonomyMutation(async current => {
@@ -430,6 +434,20 @@ const TaxonomyProvider = ({ children }) => {
     [updateTaxonomy]
   )
 
+  const invalidateConcept = useCallback(
+    conceptName =>
+      enqueueTaxonomyMutation(current => {
+        const concept = getTaxonomyConcept(current, conceptName)
+        if (!concept) return current
+
+        const conceptMap = { ...current.conceptMap }
+        const aliasMap = { ...current.aliasMap }
+        insertConcept({ ...concept, aliases: undefined }, conceptMap, aliasMap)
+        return { ...current, aliasMap, conceptMap }
+      }),
+    [enqueueTaxonomyMutation]
+  )
+
   useEffect(() => {
     if (!apiFns || taxonomy) return
     let cancelled = false
@@ -483,6 +501,7 @@ const TaxonomyProvider = ({ children }) => {
       getConceptPrimaryName,
       getAncestorNames,
       getNames,
+      invalidateConcept,
       isConceptLoaded,
       isDescendant,
       isRoot,
@@ -507,6 +526,7 @@ const TaxonomyProvider = ({ children }) => {
       getConceptPath,
       getConceptPrimaryName,
       getNames,
+      invalidateConcept,
       rootName,
       isConceptLoaded,
       isDescendant,

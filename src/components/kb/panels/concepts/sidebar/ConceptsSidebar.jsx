@@ -14,7 +14,7 @@ import SelectedContext from '@/contexts/selected/SelectedContext'
 import CONFIG from '@/lib/config'
 
 const ConceptsSidebar = () => {
-  const { concept, prepareConceptSwitch } = use(ConceptContext)
+  const { concept, prepareConceptSwitch, staleConceptName } = use(ConceptContext)
   const { concepts, updateSelected } = use(SelectedContext)
   const { clearWasRefreshed, wasRefreshed } = use(RefreshContext)
 
@@ -53,9 +53,15 @@ const ConceptsSidebar = () => {
     return true
   }
 
+  const noticeMessage = wasRefreshed
+    ? CONFIG.PANELS.CONCEPTS.NOTICE.REFRESHED
+    : staleConceptName === concept.name
+      ? CONFIG.PANELS.CONCEPTS.NOTICE.STALE
+      : null
+
   return (
     <Stack sx={{ gap: 1, height: '100%', ml: 1, mr: 1, position: 'relative', pt: 3.05 }}>
-      <ConceptNotice message={wasRefreshed ? CONFIG.PANELS.CONCEPTS.NOTICE.REFRESHED : null} />
+      <ConceptNotice message={noticeMessage} />
       <ConceptSelect
         auxiliaryComponent={<SidebarSelectAuxiliary concepts={concepts} onScrollToConcept={handleScroll} />}
         conceptName={concept.name}

@@ -8,6 +8,7 @@ const toLoadConceptError = (error, conceptName) => ({
 
 // Custom hook to handle async concept loading with race condition protection
 const useConceptLoader = ({
+  checkFreshness,
   getConcept,
   getSelected,
   handleLoadConceptError,
@@ -39,6 +40,7 @@ const useConceptLoader = ({
           return
         }
 
+        checkFreshness(loadedConcept)
         await handleSetConcept(loadedConcept)
         return
       }
@@ -76,6 +78,7 @@ const useConceptLoader = ({
       }
     },
     [
+      checkFreshness,
       getConcept,
       getSelected,
       handleLoadConceptError,

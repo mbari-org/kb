@@ -6,6 +6,7 @@ import useDisplayStaged from '@/components/kb/panels/concepts/concept/change/sta
 import useModifyConcept from '@/contexts/panels/concepts/staged/edit/useModifyConcept'
 import useLoadConceptError from '@/lib/hooks/useLoadConceptError'
 import useConceptLoader from './useConceptLoader'
+import useConceptStalenessProbe from './useConceptStalenessProbe'
 import useConceptPending from './pending/useConceptPending'
 
 import AppModalContext from '@/contexts/app/AppModalContext'
@@ -24,6 +25,7 @@ import { getConceptPhylogenyUp } from '@/lib/api/concept'
 
 import { initialConceptState, isStateModified } from '@/lib/concept/state/state'
 import { SELECTED } from '@/lib/constants/selected.js'
+import { PANEL_DATA } from '@/lib/constants/panelData.js'
 import { CONCEPT_STATE } from '@/lib/constants/conceptState.js'
 import CONFIG from '@/lib/config'
 
@@ -41,18 +43,32 @@ const ConceptProvider = ({ children }) => {
 
   const { apiFns, phylogenyRoot } = use(ConfigContext)
   const { setModalData } = use(ConceptModalContext)
-  const { ensureConceptRealizations, getConceptTemplates, pendingHistory, realizationsByConcept, templates } =
-    use(PanelDataContext)
+  const {
+    ensureConceptRealizations,
+    getConceptTemplates,
+    pendingHistory,
+    realizationsByConcept,
+    refreshData,
+    templates,
+  } = use(PanelDataContext)
   const pendingHistoryRef = useRef(pendingHistory)
   const { getSelected, panels, updateSelected } = use(SelectedContext)
-  const { getConcept, getConceptPath, getConceptPrimaryName, isConceptLoaded, loadConcept, taxonomy } =
-    use(TaxonomyContext)
+  const {
+    getConcept,
+    getConceptPath,
+    getConceptPrimaryName,
+    invalidateConcept,
+    isConceptLoaded,
+    loadConcept,
+    taxonomy,
+  } = use(TaxonomyContext)
   const { guardedAction, setHasUnsavedChanges } = use(UserContext)
 
   const [concept, setConcept] = useState(null)
   const [conceptPath, setConceptPath] = useState(null)
   const [confirmReset, setConfirmReset] = useState(null)
   const [isEditing, setEditing] = useState(false)
+  const [staleConceptName, setStaleConceptName] = useState(null)
 
   const indexRef = useRef({
     aliasIndex: 0,
@@ -172,6 +188,7 @@ const ConceptProvider = ({ children }) => {
 
           conceptRef.current = conceptWithTemplates
           setConcept(conceptWithTemplates)
+          setStaleConceptName(current => (current && current !== conceptWithTemplates.name ? null : current))
         } finally {
           // Keep the count up until after the render flush from this set so the
           // taxonomy-sync effect's echo of it is skipped, not re-applied.
@@ -187,7 +204,29 @@ const ConceptProvider = ({ children }) => {
     [ensureConceptRealizations, getConceptTemplates]
   )
 
+  const conceptLoaderRef = useRef(null)
+  const isConceptModifiedRef = useRef(false)
+
+  useEffect(() => {
+    isConceptModifiedRef.current = isConceptModified
+  }, [isConceptModified])
+
+  const handleStale = useCallback(
+    async cachedConcept => {
+      if (getSelected(SELECTED.CONCEPT) !== cachedConcept.name) return
+      setStaleConceptName(cachedConcept.name)
+      const { pendingHistory: freshPendingHistory } = await refreshData(PANEL_DATA.PENDING_HISTORY)
+      if (isConceptModifiedRef.current) return
+      pendingHistoryRef.current = freshPendingHistory
+      await invalidateConcept(cachedConcept.name)
+      await conceptLoaderRef.current(cachedConcept.name)
+    },
+    [getSelected, invalidateConcept, refreshData]
+  )
+  const checkFreshness = useConceptStalenessProbe({ apiFns, onStale: handleStale })
+
   const conceptLoader = useConceptLoader({
+    checkFreshness,
     getConcept,
     getSelected,
     handleLoadConceptError,
@@ -196,6 +235,16 @@ const ConceptProvider = ({ children }) => {
     loadConcept,
     setEditing,
   })
+
+  useEffect(() => {
+    conceptLoaderRef.current = conceptLoader
+  }, [conceptLoader])
+
+  useEffect(() => {
+    if (!staleConceptName) return
+    const timer = setTimeout(() => setStaleConceptName(null), 5000)
+    return () => clearTimeout(timer)
+  }, [staleConceptName])
 
   useEffect(() => {
     const isConceptPanelActive = panels.current() === SELECTED.PANELS.CONCEPTS
@@ -319,6 +368,7 @@ const ConceptProvider = ({ children }) => {
       setConcept: handleSetConcept,
       setEditing,
       setPendingConfirm,
+      staleConceptName,
     }),
     [
       concept,
@@ -334,6 +384,7 @@ const ConceptProvider = ({ children }) => {
       resetConceptPaths,
       setEditing,
       setPendingConfirm,
+      staleConceptName,
     ]
   )
 

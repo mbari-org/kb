@@ -69,7 +69,7 @@
     "BUILD": "Build:",
     "COMMIT": "Commit:",
     "DATE": "Date:",
-    "DIRTY": "Working directory has uncommitted changes",
+    "DIRTY": "Working copy has changes",
     "MESSAGE": "Message:",
     "STATUS": "Status:",
     "TITLE": "Version:"
