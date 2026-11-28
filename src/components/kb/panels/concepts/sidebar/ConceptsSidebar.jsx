@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, use } from 'react'
 
 import Stack from '@mui/material/Stack'
 
+import ConceptNotice from '@/components/kb/panels/concepts/sidebar/ConceptNotice'
 import ConceptSelect from '@/components/common/concept/ConceptSelect'
 import ConceptsTree from '@/components/kb/panels/concepts/sidebar/tree/ConceptsTree'
 import SidebarSelectAuxiliary from '@/components/kb/panels/concepts/sidebar/select/SidebarSelectAuxiliary'
@@ -9,7 +10,7 @@ import SidebarSelectAuxiliary from '@/components/kb/panels/concepts/sidebar/sele
 import ConceptContext from '@/contexts/panels/concepts/ConceptContext'
 import SelectedContext from '@/contexts/selected/SelectedContext'
 
-const ConceptsSidebar = () => {
+const ConceptsSidebar = ({ notice = null }) => {
   const { concept, prepareConceptSwitch } = use(ConceptContext)
   const { concepts, updateSelected } = use(SelectedContext)
 
@@ -50,6 +51,7 @@ const ConceptsSidebar = () => {
         doConceptSelected={doConceptSelected}
         width='auto'
       />
+      <ConceptNotice message={notice} />
       <ConceptsTree autoExpand={autoExpand} registerScrollFn={registerScrollFn} setAutoExpand={setAutoExpand} />
     </Stack>
   )
