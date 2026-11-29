@@ -34,6 +34,7 @@ import color from '@/config/color.json'
 import CONFIG from '@/lib/config'
 import { PENDING } from '@/lib/constants/pending'
 import ConceptContext from '@/contexts/panels/concepts/ConceptContext'
+import SelectedContext from '@/contexts/selected/SelectedContext'
 import ConceptStagedContext from '@/contexts/panels/concepts/ConceptStagedContext'
 import ConceptModalContext from '@/contexts/panels/concepts/modal/ConceptModalContext'
 import ConceptModalDataContext from '@/contexts/panels/concepts/modal/ConceptModalDataContext'
@@ -121,7 +122,13 @@ describe('button colors', () => {
     const user = userEvent.setup()
     render(
       <ThemeProvider theme={theme}>
-        <HistoryPendingActions />
+        <ConceptContext.Provider value={{ requestPendingDelete: vi.fn() }}>
+          <SelectedContext.Provider value={{ updateSelected: vi.fn() }}>
+            <UserContext.Provider value={{ isAdmin: true }}>
+              <HistoryPendingActions />
+            </UserContext.Provider>
+          </SelectedContext.Provider>
+        </ConceptContext.Provider>
       </ThemeProvider>
     )
 

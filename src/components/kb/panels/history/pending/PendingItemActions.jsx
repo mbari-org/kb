@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { Box, Stack } from '@mui/material'
 
 import { usePanelModalDataContext, usePanelModalOperationsContext } from '@/contexts/panel/modal'
@@ -7,6 +7,11 @@ import Actions from '@/components/common/factory/Actions'
 import PendingAlert from '@/components/modal/actions/PendingAlert'
 import ActionsAlert from '@/components/modal/actions/ActionsAlert'
 
+import ConceptContext from '@/contexts/panels/concepts/ConceptContext'
+import SelectedContext from '@/contexts/selected/SelectedContext'
+import UserContext from '@/contexts/user/UserContext'
+
+import { isPendingDelete } from '@/lib/model/history'
 import { PENDING } from '@/lib/constants/pending.js'
 import { createError } from '@/lib/errors'
 import useHistoryUpdatePending from '@/contexts/panels/history/useHistoryUpdatePending'
@@ -22,6 +27,9 @@ const HistoryPendingActions = props => {
   const { beginProcessing, closeModal } = usePanelModalOperationsContext()
 
   const updatePending = useHistoryUpdatePending()
+  const { requestPendingDelete } = use(ConceptContext)
+  const { updateSelected } = use(SelectedContext)
+  const { isAdmin } = use(UserContext)
 
   const { item, nameChangeType } = { ...modalData, ...props }
 
@@ -59,6 +67,12 @@ const HistoryPendingActions = props => {
   const onAction = async label => {
     switch (label) {
       case APPROVE: {
+        if (isAdmin && isPendingDelete(item)) {
+          requestPendingDelete(item)
+          updateSelected({ concept: item.oldValue })
+          closeModal(true)
+          break
+        }
         setPendingConfirm(PENDING.APPROVAL.ACCEPT)
         break
       }

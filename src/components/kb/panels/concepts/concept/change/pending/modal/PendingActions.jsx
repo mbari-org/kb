@@ -10,7 +10,7 @@ import UserContext from '@/contexts/user/UserContext'
 import useConceptUpdatedPending from '@/contexts/panels/concepts/pending/useConceptUpdatePending'
 import { isRenameRejectBlocked, renameRejectLines } from '@/lib/concept/pending/renameRejectBlocked'
 
-import { pendingChildren } from '@/lib/model/history'
+import { isPendingDelete, pendingChildren } from '@/lib/model/history'
 
 import { PENDING } from '@/lib/constants/pending.js'
 import CONFIG from '@/lib/config'
@@ -20,7 +20,7 @@ const { APPROVAL } = PENDING
 const GROUP = CONFIG.PANELS.CONCEPTS.MODALS.CONCEPT
 
 const PendingActions = () => {
-  const { concept, pending, setPendingConfirm } = use(ConceptContext)
+  const { concept, pending, requestPendingDelete, setPendingConfirm } = use(ConceptContext)
   const { closeModal, setModalData } = use(ConceptModalContext)
   const { modalData } = use(ConceptModalDataContext)
 
@@ -78,6 +78,11 @@ const PendingActions = () => {
     async label => {
       switch (label) {
         case APPROVE_ALL: {
+          const pendingDelete = isAdmin ? pendingChildren(pendingParent, concept.name).find(isPendingDelete) : null
+          if (pendingDelete) {
+            requestPendingDelete(pendingDelete)
+            break
+          }
           setPendingConfirm({ approval: APPROVAL.ACCEPT, group: GROUP.ALL, pendingIds })
           break
         }
@@ -124,7 +129,20 @@ const PendingActions = () => {
           break
       }
     },
-    [closeModal, closeOnly, modalData, pendingConfirm, pendingIds, setModalData, setPendingConfirm, updatePending]
+    [
+      closeModal,
+      closeOnly,
+      concept.name,
+      isAdmin,
+      modalData,
+      pendingConfirm,
+      pendingIds,
+      pendingParent,
+      requestPendingDelete,
+      setModalData,
+      setPendingConfirm,
+      updatePending,
+    ]
   )
 
   return createActions({ colors, hidden, labels, onAction }, 'PendingActions')

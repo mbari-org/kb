@@ -53,6 +53,7 @@ const ConceptProvider = ({ children }) => {
   const [conceptPath, setConceptPath] = useState(null)
   const [confirmReset, setConfirmReset] = useState(null)
   const [isEditing, setEditing] = useState(false)
+  const [pendingDeleteRequest, setPendingDeleteRequest] = useState(null)
 
   const indexRef = useRef({
     aliasIndex: 0,
@@ -218,7 +219,9 @@ const ConceptProvider = ({ children }) => {
       return
     }
 
-    if (selectedConcept !== concept?.name && panels.current() === SELECTED.PANELS.CONCEPTS) {
+    const isLoadingPendingDelete = pendingDeleteRequest?.conceptName === selectedConcept
+    const canLoadConcept = panels.current() === SELECTED.PANELS.CONCEPTS || isLoadingPendingDelete
+    if (selectedConcept !== concept?.name && canLoadConcept) {
       if (isStateModified({ initialState, stagedState })) {
         stopConceptSwitchProcessing()
         displayStaged(BACK_TO_EDITING)
@@ -243,6 +246,7 @@ const ConceptProvider = ({ children }) => {
     isConceptLoaded,
     loadConcept,
     panels,
+    pendingDeleteRequest,
     stagedState,
     startConceptSwitchProcessing,
     stopConceptSwitchProcessing,
@@ -304,6 +308,9 @@ const ConceptProvider = ({ children }) => {
     stopConceptSwitchProcessing()
   }, [stopConceptSwitchProcessing])
 
+  const requestPendingDelete = useCallback(item => setPendingDeleteRequest({ conceptName: item.oldValue, item }), [])
+  const clearPendingDeleteRequest = useCallback(() => setPendingDeleteRequest(null), [])
+
   const value = useMemo(
     () => ({
       concept,
@@ -315,6 +322,9 @@ const ConceptProvider = ({ children }) => {
       pending,
       prepareConceptSwitch,
       relabelConceptPaths,
+      clearPendingDeleteRequest,
+      pendingDeleteRequest,
+      requestPendingDelete,
       resetConceptPaths,
       setConcept: handleSetConcept,
       setEditing,
@@ -332,6 +342,9 @@ const ConceptProvider = ({ children }) => {
       prepareConceptSwitch,
       relabelConceptPaths,
       resetConceptPaths,
+      clearPendingDeleteRequest,
+      pendingDeleteRequest,
+      requestPendingDelete,
       setEditing,
       setPendingConfirm,
     ]

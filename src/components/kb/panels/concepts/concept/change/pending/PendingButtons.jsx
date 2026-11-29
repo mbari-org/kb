@@ -11,13 +11,14 @@ import HandIcon from '@/components/icon/HandIcon'
 import UserContext from '@/contexts/user/UserContext'
 import ConceptContext from '@/contexts/panels/concepts/ConceptContext'
 
+import { isPendingDelete } from '@/lib/model/history'
 import { PENDING } from '@/lib/constants/pending.js'
 
 const { ACCEPT, OTHER, REJECT } = PENDING.APPROVAL
 
 const PendingButtons = ({ approval, item }) => {
   const { isAdmin } = use(UserContext)
-  const { setPendingConfirm } = use(ConceptContext)
+  const { requestPendingDelete, setPendingConfirm } = use(ConceptContext)
 
   const [shouldHide, disableReject, disableAccept, rejectIcon, acceptIcon] = useMemo(() => {
     if (!isAdmin) {
@@ -38,12 +39,16 @@ const PendingButtons = ({ approval, item }) => {
 
   const handleClick = useCallback(
     clicked => {
+      if (clicked === ACCEPT && isAdmin && isPendingDelete(item)) {
+        requestPendingDelete(item)
+        return
+      }
       setPendingConfirm({
         approval: clicked,
         pendingIds: [item.id],
       })
     },
-    [item, setPendingConfirm]
+    [isAdmin, item, requestPendingDelete, setPendingConfirm]
   )
 
   if (shouldHide) {

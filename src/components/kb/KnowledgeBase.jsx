@@ -4,6 +4,7 @@ import { Box } from '@mui/material'
 
 import KbLoading from '@/components/modal/KbLoading'
 import ConceptModal from '@/components/modal/ConceptModal'
+import PendingDeleteRequest from '@/components/kb/panels/concepts/concept/change/staged/name/delete/PendingDeleteRequest'
 import NavBar from '@/components/kb/nav/NavBar'
 import Panels from '@/components/kb/Panels'
 import useBrowserBack from '@/components/kb/browserBack/useBrowserBack'
@@ -37,6 +38,7 @@ const KnowledgeBase = () => {
         <NavBar selectPanel={selectPanel} />
         <Panels />
         <PanelsModalMount />
+        <PendingDeleteRequest />
         {holdModal && <ConceptModal />}
         {appProcessing && <KbLoading />}
       </PanelModalProvider>

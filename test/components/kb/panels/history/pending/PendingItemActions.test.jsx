@@ -12,9 +12,25 @@ import {
 } from '@/lib/concept/pending/renameRejectBlocked'
 import CONFIG from '@/lib/config'
 import kbTheme from '@/lib/theme'
+import ConceptContext from '@/contexts/panels/concepts/ConceptContext'
+import SelectedContext from '@/contexts/selected/SelectedContext'
+import UserContext from '@/contexts/user/UserContext'
 
 const updatePendingMock = vi.fn()
 const closeModalMock = vi.fn()
+
+const renderPendingItemActions = () =>
+  render(
+    <ThemeProvider theme={kbTheme}>
+      <ConceptContext.Provider value={{ requestPendingDelete: vi.fn() }}>
+        <SelectedContext.Provider value={{ updateSelected: vi.fn() }}>
+          <UserContext.Provider value={{ isAdmin: true }}>
+            <PendingItemActions />
+          </UserContext.Provider>
+        </SelectedContext.Provider>
+      </ConceptContext.Provider>
+    </ThemeProvider>
+  )
 
 const renameItem = {
   id: 'p1',
@@ -46,11 +62,7 @@ describe('PendingItemActions rename reject', () => {
     const error = createRenameRejectBlocked(RENAME_REJECT_REASON.CONCEPT_ADDED, 'dingo')
     updatePendingMock.mockRejectedValueOnce(error)
 
-    render(
-      <ThemeProvider theme={kbTheme}>
-        <PendingItemActions />
-      </ThemeProvider>
-    )
+    renderPendingItemActions()
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: CONFIG.BUTTON.REJECT }))
@@ -63,11 +75,7 @@ describe('PendingItemActions rename reject', () => {
   })
 
   it('hides Approve once Reject is selected and keeps the other buttons in place', async () => {
-    render(
-      <ThemeProvider theme={kbTheme}>
-        <PendingItemActions />
-      </ThemeProvider>
-    )
+    renderPendingItemActions()
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: CONFIG.BUTTON.REJECT }))

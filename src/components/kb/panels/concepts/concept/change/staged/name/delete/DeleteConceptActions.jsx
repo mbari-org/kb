@@ -127,14 +127,30 @@ const DeleteConceptActions = () => {
           updatePreferences,
         }
 
+        if (modalData.pendingDelete) {
+          await withProcessing(
+            async () => {
+              modifyConcept({ type: CONCEPT_STATE.INITIAL, update: { ...initialState } })
+              const preDeleteResults = await preSideEffects(deleteConceptContext)
+              await updatePending({ approval: PENDING.APPROVAL.ACCEPT, pendingIds: [modalData.pendingDelete.id] })
+              const postDeleteResults = await postSideEffects(deleteConceptContext)
+              await applyResults(refreshPanelData, { ...preDeleteResults, ...postDeleteResults })
+              closeModal(true, () => setClearTemplateFilters(true))
+            },
+            PROCESSING.DELETE,
+            PROCESSING.ARG.CONCEPT
+          )
+          break
+        }
+
         if (pendingAdd?.action === ACTION.ADD) {
           await withProcessing(
             async () => {
+              modifyConcept({ type: CONCEPT_STATE.INITIAL, update: { ...initialState } })
               const preDeleteResults = await preSideEffects(deleteConceptContext)
               await updatePending({ approval: PENDING.APPROVAL.REJECT, pendingIds: [pendingAdd.id] })
               const postDeleteResults = await postSideEffects(deleteConceptContext)
               await applyResults(refreshPanelData, { ...preDeleteResults, ...postDeleteResults })
-              modifyConcept({ type: CONCEPT_STATE.INITIAL, update: { ...initialState } })
               closeModal(true, () => setClearTemplateFilters(true))
             },
             PROCESSING.DELETE,

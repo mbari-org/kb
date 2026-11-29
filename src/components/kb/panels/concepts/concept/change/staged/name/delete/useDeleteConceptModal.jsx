@@ -18,7 +18,7 @@ const useDeleteConceptModal = () => {
   const { setModal, setModalData } = use(ConceptModalContext)
   const { getReferences } = use(PanelDataContext)
 
-  const deleteConceptModal = useCallback(async () => {
+  const deleteConceptModal = useCallback(async ({ pendingDelete = null } = {}) => {
     const modal = createModal({
       Actions: DeleteConceptActions,
       Content: DeleteConceptContent,
@@ -39,6 +39,7 @@ const useDeleteConceptModal = () => {
       isLoading: false,
       isValid: true,
       modified: true,
+      pendingDelete,
       reassign: concept.parent,
       relatedDataCounts: counts,
     }))
