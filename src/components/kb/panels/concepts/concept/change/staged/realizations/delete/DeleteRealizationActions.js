@@ -10,6 +10,7 @@ import ConceptModalContext from '@/contexts/panels/concepts/modal/ConceptModalCo
 import ConceptModalDataContext from '@/contexts/panels/concepts/modal/ConceptModalDataContext'
 
 import { CONCEPT_STATE } from '@/lib/constants/conceptState.js'
+import CONFIG from '@/lib/config'
 
 const DeleteRealizationActions = () => {
   const {
@@ -40,9 +41,10 @@ const DeleteRealizationActions = () => {
   })
 
   return createStagedActions({
+    dismissLabel: CONFIG.BUTTON.CANCEL,
+    name: 'DeleteRealizationActions',
     onDiscard: handleDiscard,
     onStage: handleStage,
-    name: 'DeleteRealizationActions',
   })
 }
 

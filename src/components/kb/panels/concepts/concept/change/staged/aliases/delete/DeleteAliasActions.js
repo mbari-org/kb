@@ -10,6 +10,7 @@ import ConceptModalContext from '@/contexts/panels/concepts/modal/ConceptModalCo
 import ConceptModalDataContext from '@/contexts/panels/concepts/modal/ConceptModalDataContext'
 
 import { CONCEPT_STATE } from '@/lib/constants/conceptState.js'
+import CONFIG from '@/lib/config'
 
 const DeleteAliasActions = () => {
   const { modifyConcept } = use(ConceptStagedContext)
@@ -32,9 +33,10 @@ const DeleteAliasActions = () => {
   })
 
   return createStagedActions({
+    dismissLabel: CONFIG.BUTTON.CANCEL,
+    name: 'DeleteAliasActions',
     onDiscard: handleDiscard,
     onStage: handleStage,
-    name: 'DeleteAliasActions',
   })
 }
 

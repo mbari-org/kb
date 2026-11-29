@@ -14,6 +14,7 @@ const { CONFIRMED } = RESETTING
 export const createStagedActions = ({
   closeModal,
   confirmReset = false,
+  dismissLabel = DISCARD,
   modifyConcept,
   name = 'StagedActions',
   onConfirm,
@@ -24,7 +25,7 @@ export const createStagedActions = ({
 }) => {
   const colors = ['cancel', 'main']
   const disabled = [false, stageDisabled]
-  const labels = confirmReset ? [CONFIRM, BACK_TO_EDITING] : [DISCARD, STAGE]
+  const labels = confirmReset ? [CONFIRM, BACK_TO_EDITING] : [dismissLabel, STAGE]
 
   const handleConfirm =
     onConfirm ||
@@ -46,7 +47,7 @@ export const createStagedActions = ({
         await handleContinue()
         break
 
-      case DISCARD:
+      case dismissLabel:
         await handleDiscard()
         break
 

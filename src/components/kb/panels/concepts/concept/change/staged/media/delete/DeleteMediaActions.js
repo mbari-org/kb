@@ -9,6 +9,7 @@ import ConceptStagedContext from '@/contexts/panels/concepts/ConceptStagedContex
 import ConceptModalContext from '@/contexts/panels/concepts/modal/ConceptModalContext'
 
 import { CONCEPT_STATE } from '@/lib/constants/conceptState.js'
+import CONFIG from '@/lib/config'
 
 const DeleteMediaActions = () => {
   const {
@@ -32,9 +33,10 @@ const DeleteMediaActions = () => {
   })
 
   return createStagedActions({
+    dismissLabel: CONFIG.BUTTON.CANCEL,
+    name: 'DeleteMediaActions',
     onDiscard: handleDiscard,
     onStage: handleStage,
-    name: 'DeleteMediaActions',
   })
 }
 

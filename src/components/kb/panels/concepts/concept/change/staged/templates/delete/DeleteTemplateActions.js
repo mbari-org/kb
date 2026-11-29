@@ -7,6 +7,7 @@ import ConceptModalContext from '@/contexts/panels/concepts/modal/ConceptModalCo
 import ConceptModalDataContext from '@/contexts/panels/concepts/modal/ConceptModalDataContext'
 
 import { CONCEPT_STATE } from '@/lib/constants/conceptState.js'
+import CONFIG from '@/lib/config'
 
 const DeleteTemplateActions = () => {
   const { modifyConcept } = use(ConceptStagedContext)
@@ -25,9 +26,10 @@ const DeleteTemplateActions = () => {
   })
 
   return createStagedActions({
+    dismissLabel: CONFIG.BUTTON.CANCEL,
+    name: 'DeleteTemplateActions',
     onDiscard: handleDiscard,
     onStage: handleStage,
-    name: 'DeleteTemplateActions',
   })
 }
 

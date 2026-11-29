@@ -568,7 +568,12 @@ export const clickStageButton = async (user, screen) => {
 }
 
 export const clickDiscardButton = async (user, screen) => {
-  const discardButton = screen.getByRole('button', { name: BUTTON.DISCARD })
+  const discardButton =
+    screen.queryByRole('button', { name: BUTTON.DISCARD }) ||
+    screen.queryByRole('button', { name: BUTTON.CANCEL })
+  if (!discardButton) {
+    throw new Error('Unable to locate discard control')
+  }
   await user.click(discardButton)
 }
 
