@@ -156,6 +156,11 @@ const createApiFns = store => ({
   }),
 })
 
+const withRaw = apiFns => ({
+  ...apiFns,
+  apiRaw: vi.fn(async (fn, value) => ({ payload: await apiFns.apiPayload(fn, value) })),
+})
+
 const TaxonomyProbe = ({ onChange }) => {
   const value = useContext(TaxonomyContext)
 
@@ -168,7 +173,7 @@ const TaxonomyProbe = ({ onChange }) => {
 
 const renderTaxonomy = async ({ isKbDebug = false } = {}) => {
   const store = createStore()
-  const apiFns = createApiFns(store)
+  const apiFns = withRaw(createApiFns(store))
   const errors = []
   let latestContext
 

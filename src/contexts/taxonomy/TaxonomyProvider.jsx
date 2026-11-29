@@ -35,7 +35,7 @@ import { useContext } from 'react'
 import useTaxonomyIntegrity from '@/lib/hooks/useTaxonomyIntegrity'
 
 import { LOADING } from '@/lib/constants/loading.js'
-import { createError } from '@/lib/errors'
+import { createError, isNotFoundError } from '@/lib/errors'
 
 import { isEqual, withTimeout } from '@/lib/utils'
 
@@ -307,11 +307,21 @@ const TaxonomyProvider = ({ children }) => {
 
         return loadedConcept
       } catch (error) {
-        showBoundary(error)
+        if (!isNotFoundError(error)) showBoundary(error)
         throw error
       }
     },
     [apiFns, enqueueTaxonomyMutation, showBoundary]
+  )
+
+  const reloadTaxonomy = useCallback(
+    () =>
+      enqueueTaxonomyMutation(async () => {
+        const { taxonomy: rootTaxonomy } = await loadTaxonomy(apiFns)
+        const { taxonomy: reloadedTaxonomy } = await loadTaxonomyConcept(rootTaxonomy, rootTaxonomy.rootName, apiFns)
+        return reloadedTaxonomy
+      }),
+    [apiFns, enqueueTaxonomyMutation]
   )
 
   const mediaInFlightRef = useRef(new Set())
@@ -490,6 +500,7 @@ const TaxonomyProvider = ({ children }) => {
       loadConceptChildren,
       loadConceptDescendants,
       removeConcept,
+      reloadTaxonomy,
       rootName,
       setMediaSuspended,
       taxonomy,
@@ -515,6 +526,7 @@ const TaxonomyProvider = ({ children }) => {
       loadConceptChildren,
       loadConceptDescendants,
       removeConcept,
+      reloadTaxonomy,
       setMediaSuspended,
       taxonomy,
       updateTaxonomy,

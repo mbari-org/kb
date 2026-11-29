@@ -1,6 +1,7 @@
 import aliases from '@/config/panels/concepts/aliases.json'
 import author from '@/config/panels/concepts/author.json'
 import exportConfig from '@/config/panels/concepts/export.json'
+import notice from '@/config/panels/concepts/notice.json'
 import panel from '@/config/panels/concepts/panel.json'
 import rank from '@/config/panels/concepts/rank.json'
 import realizations from '@/config/panels/concepts/realizations.json'
@@ -25,6 +26,7 @@ export const CONCEPTS = {
   },
   EXPORT: exportConfig,
   MODALS,
+  NOTICE: notice,
   PANEL: panel,
   RANK: rank,
   REALIZATIONS: realizations,

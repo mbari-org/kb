@@ -44,8 +44,8 @@ const ConceptProvider = ({ children }) => {
   const { ensureConceptRealizations, getConceptTemplates, pendingHistory, realizationsByConcept, templates } =
     use(PanelDataContext)
   const pendingHistoryRef = useRef(pendingHistory)
-  const { getSelected, panels, updateSelected } = use(SelectedContext)
-  const { getConcept, getConceptPath, getConceptPrimaryName, isConceptLoaded, loadConcept, taxonomy } =
+  const { concepts, getSelected, panels, updateSelected } = use(SelectedContext)
+  const { getConcept, getConceptPath, getConceptPrimaryName, isConceptLoaded, loadConcept, reloadTaxonomy, taxonomy } =
     use(TaxonomyContext)
   const { guardedAction, setHasUnsavedChanges } = use(UserContext)
 
@@ -54,6 +54,7 @@ const ConceptProvider = ({ children }) => {
   const [confirmReset, setConfirmReset] = useState(null)
   const [isEditing, setEditing] = useState(false)
   const [pendingDeleteRequest, setPendingDeleteRequest] = useState(null)
+  const [missingConceptName, setMissingConceptName] = useState(null)
 
   const indexRef = useRef({
     aliasIndex: 0,
@@ -188,15 +189,33 @@ const ConceptProvider = ({ children }) => {
     [ensureConceptRealizations, getConceptTemplates]
   )
 
+  const handleMissingConcept = useCallback(
+    (missingName, parentName) => {
+      stopConceptSwitchProcessing()
+      concepts.removeName(missingName)
+      setMissingConceptName(missingName)
+      updateSelected({ concept: parentName ?? taxonomy.rootName })
+    },
+    [concepts, stopConceptSwitchProcessing, taxonomy, updateSelected]
+  )
+
   const conceptLoader = useConceptLoader({
     getConcept,
     getSelected,
     handleLoadConceptError,
+    handleMissingConcept,
     handleSetConcept,
     isConceptLoaded,
     loadConcept,
+    reloadTaxonomy,
     setEditing,
   })
+
+  useEffect(() => {
+    if (!missingConceptName) return
+    const timeoutId = setTimeout(() => setMissingConceptName(null), 5000)
+    return () => clearTimeout(timeoutId)
+  }, [missingConceptName])
 
   useEffect(() => {
     const isConceptPanelActive = panels.current() === SELECTED.PANELS.CONCEPTS
@@ -308,7 +327,13 @@ const ConceptProvider = ({ children }) => {
     stopConceptSwitchProcessing()
   }, [stopConceptSwitchProcessing])
 
-  const requestPendingDelete = useCallback(item => setPendingDeleteRequest({ conceptName: item.oldValue, item }), [])
+  const requestPendingDelete = useCallback(
+    item => {
+      setPendingDeleteRequest({ conceptName: item.oldValue, item })
+      updateSelected({ concept: item.oldValue })
+    },
+    [updateSelected]
+  )
   const clearPendingDeleteRequest = useCallback(() => setPendingDeleteRequest(null), [])
 
   const value = useMemo(
@@ -323,6 +348,7 @@ const ConceptProvider = ({ children }) => {
       prepareConceptSwitch,
       relabelConceptPaths,
       clearPendingDeleteRequest,
+      missingConceptName,
       pendingDeleteRequest,
       requestPendingDelete,
       resetConceptPaths,
@@ -343,6 +369,7 @@ const ConceptProvider = ({ children }) => {
       relabelConceptPaths,
       resetConceptPaths,
       clearPendingDeleteRequest,
+      missingConceptName,
       pendingDeleteRequest,
       requestPendingDelete,
       setEditing,

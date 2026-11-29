@@ -77,6 +77,11 @@ const createApiFns = store => ({
   }),
 })
 
+const withRaw = apiFns => ({
+  ...apiFns,
+  apiRaw: vi.fn(async (fn, value) => ({ payload: await apiFns.apiPayload(fn, value) })),
+})
+
 const ModifyBridge = ({ children }) => {
   const modify = useModifyRealizations()
   return children(modify)
@@ -103,7 +108,7 @@ describe('Realizations panel add save', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     errors = []
-    apiFns = createApiFns(createStore())
+    apiFns = withRaw(createApiFns(createStore()))
     refreshData = vi.fn(async () => ({}))
     reloadConceptRealizations = vi.fn(async () => [])
   })

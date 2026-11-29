@@ -254,7 +254,9 @@ const loadTaxonomyConcept = async (taxonomy, conceptName, apiFns) => {
 
   let concept
   if (!taxonomyConcept || isStructureOnly(taxonomyConcept)) {
-    concept = await apiFns.apiPayload(getConceptByName, conceptName)
+    const { error, payload, status } = await apiFns.apiRaw(getConceptByName, conceptName)
+    if (error) throw { ...error, status }
+    concept = payload
     await normalizeConcept(apiFns, concept)
     if (structureChildren) {
       concept.children = structureChildren

@@ -39,3 +39,5 @@ export const getHttpErrorTitle = status => {
 }
 
 export const isAmbiguousWriteError = error => error.status === undefined || error.status >= 500
+
+export const isNotFoundError = error => error.status === 404

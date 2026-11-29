@@ -127,6 +127,11 @@ const createApiFns = (store, { isAdmin }) => ({
   }),
 })
 
+const withRaw = apiFns => ({
+  ...apiFns,
+  apiRaw: vi.fn(async (fn, value) => ({ payload: await apiFns.apiPayload(fn, value) })),
+})
+
 const ConceptProbe = () => {
   const { stagedState } = use(ConceptStagedContext)
   const realizations = stagedState?.realizations || []
@@ -148,7 +153,7 @@ const ModifyBridge = ({ children }) => {
 
 const renderApp = ({ isAdmin }) => {
   const store = createStore()
-  const apiFns = createApiFns(store, { isAdmin })
+  const apiFns = withRaw(createApiFns(store, { isAdmin }))
   const errors = []
 
   render(

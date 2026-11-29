@@ -35,7 +35,7 @@ import { PENDING } from '@/lib/constants/pending.js'
 import CONFIG from '@/lib/config'
 
 const { PROCESSING } = CONFIG
-const { CANCEL, CONFIRM, DELETE, DISCARD } = CONFIG.BUTTON
+const { CANCEL, CONFIRM, DELETE } = CONFIG.BUTTON
 
 const DeleteConceptActions = () => {
   const { apiFns } = use(ConfigContext)
@@ -65,10 +65,10 @@ const DeleteConceptActions = () => {
 
   if (!isConfirm) {
     const colors = ['main', 'cancel']
-    const labels = [DISCARD, DELETE]
+    const labels = [CANCEL, DELETE]
     const onAction = async label => {
       switch (label) {
-        case DISCARD:
+        case CANCEL:
           closeModal()
           break
 
