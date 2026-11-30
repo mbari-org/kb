@@ -117,6 +117,69 @@ describe('useConceptUpdatePending', () => {
     expect(remaining).toBe(true)
   })
 
+  it('keeps the modal open when a listed item remains after a rename approves its dependent child add', async () => {
+    const renameItem = {
+      id: 'rename',
+      concept: 'pending-concept',
+      field: 'ConceptName',
+      action: 'Edit',
+      oldValue: 'child-a',
+      newValue: 'pending-concept',
+      creationTimestamp: '2026-11-30T16:17:00Z',
+    }
+    const aliasItem = {
+      id: 'alias',
+      concept: 'pending-concept',
+      field: 'ConceptName',
+      action: 'Add',
+      newValue: 'Alias - A',
+      creationTimestamp: '2026-11-30T16:17:00Z',
+    }
+    const addChild = {
+      id: 'add',
+      concept: 'root',
+      field: 'Concept.child',
+      action: 'Add',
+      newValue: 'pending-concept',
+      recordedName: 'child-a',
+      creationTimestamp: '2026-11-30T16:16:00Z',
+    }
+    const optimisticConcept = { name: 'pending-concept', parent: 'root' }
+
+    const setConcept = vi.fn(async () => {})
+    const withProcessing = vi.fn(async work => work())
+
+    processPendingApprovalMock.mockImplementation(async () => ({
+      concepts: { 'pending-concept': optimisticConcept },
+      removed: [],
+      pendingHistory: [aliasItem],
+      updated: ['pending-concept'],
+    }))
+
+    const { wrapper } = buildWrapper({
+      conceptEditsRefresh: vi.fn(),
+      getConcept: vi.fn(),
+      pendingHistory: [renameItem, aliasItem, addChild],
+      pendingItems: [renameItem, aliasItem],
+      parentPendingItems: [addChild],
+      refreshData: vi.fn(),
+      setConcept,
+      updateSelected: vi.fn(),
+      withProcessing,
+    })
+
+    const { result } = renderHook(() => useConceptUpdatePending(), { wrapper })
+
+    let remaining
+    await act(async () => {
+      remaining = await result.current({ approval: PENDING.APPROVAL.ACCEPT, pendingIds: ['rename'] })
+    })
+
+    expect(approvedBatches()).toEqual([[PENDING.APPROVAL.ACCEPT, ['add', 'rename']]])
+    expect(setConcept).toHaveBeenCalledWith(optimisticConcept, [aliasItem])
+    expect(remaining).toBe(true)
+  })
+
   it('falls back to reloading the concept from taxonomy when no optimistic concept is returned', async () => {
     const pendingItem = { id: 'p1', concept: 'pending-concept' }
     const refreshedConcept = { name: 'pending-concept', parent: 'root' }
@@ -1082,7 +1145,7 @@ describe('useConceptUpdatePending', () => {
 
     processPendingApprovalMock.mockImplementation(async () => ({
       concepts: {},
-      pendingHistory: [],
+      pendingHistory: [mediaItem],
       removed: [],
       updated: ['root'],
     }))

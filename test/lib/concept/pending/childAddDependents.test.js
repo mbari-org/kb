@@ -11,6 +11,7 @@ const addItem = {
   action: 'Add',
   newValue: 'spin',
   recordedName: 'spinning',
+  creationTimestamp: '2026-11-30T13:00:00Z',
 }
 const parentEdit = {
   id: 'parent',
@@ -27,6 +28,7 @@ const rename = {
   action: 'Edit',
   oldValue: 'spinning',
   newValue: 'spin',
+  creationTimestamp: '2026-11-30T14:00:00Z',
 }
 const alias = { id: 'alias', concept: 'spin', field: 'ConceptName', action: 'Add', newValue: 'whirling dervish' }
 const unrelatedAdd = {
@@ -63,6 +65,26 @@ describe('withDependents when rejecting an Add Child', () => {
   it('adds nothing when the child has no later parent change or rename', () => {
     const plainAdd = { ...unrelatedAdd, id: 'plain-add' }
     expect(withDependents(PENDING.APPROVAL.REJECT, [plainAdd], [plainAdd, alias])).toEqual([plainAdd])
+  })
+})
+
+describe('withDependents when a later Add Child reuses the old name of a rename', () => {
+  const laterAdd = {
+    id: 'later-add',
+    concept: 'data file',
+    field: 'Concept.child',
+    action: 'Add',
+    newValue: 'spinning',
+    recordedName: 'spinning',
+    creationTimestamp: '2026-11-30T15:00:00Z',
+  }
+
+  it('does not pull the earlier rename into rejecting the later Add Child', () => {
+    expect(withDependents(PENDING.APPROVAL.REJECT, [laterAdd], [rename, laterAdd])).toEqual([laterAdd])
+  })
+
+  it('does not pull the later Add Child into approving the earlier rename', () => {
+    expect(withDependents(PENDING.APPROVAL.ACCEPT, [rename], [rename, laterAdd])).toEqual([rename])
   })
 })
 

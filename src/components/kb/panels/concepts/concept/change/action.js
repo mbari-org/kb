@@ -2,6 +2,7 @@ import { formatDelta } from '@/components/common/format'
 import theme from '@/lib/theme'
 
 import { ACTION } from '@/lib/constants'
+import { HISTORY_FIELD } from '@/lib/constants/historyField.js'
 
 const actionVerb = action => action.split(' ').shift()
 
@@ -25,7 +26,7 @@ const actionColor = action => {
 const pendingActionValue = pending => {
   switch (pending.action) {
     case ACTION.ADD:
-      return pending.newValue
+      return pending.field === HISTORY_FIELD.CHILD ? pending.recordedName : pending.newValue
 
     case ACTION.DELETE:
       return pending.oldValue

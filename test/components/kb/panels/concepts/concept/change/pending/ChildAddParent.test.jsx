@@ -103,6 +103,13 @@ describe('pending child additions', () => {
     expect(screen.getByText('Parent:').parentElement).toHaveTextContent('parent-concept')
   })
 
+  it('shows the stored child name in History pending details after the child is renamed', () => {
+    render(<PendingChildItem item={{ ...childAdd, newValue: 'renamed-concept', recordedName: 'child-concept' }} />)
+
+    expect(screen.getByText('child-concept')).toBeInTheDocument()
+    expect(screen.queryByText('renamed-concept')).not.toBeInTheDocument()
+  })
+
   it('does not add a parent row to History child deletions', () => {
     render(<PendingChildItem item={{ ...childAdd, action: ACTION.DELETE, oldValue: 'child-concept' }} />)
 

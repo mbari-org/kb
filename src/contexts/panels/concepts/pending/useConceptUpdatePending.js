@@ -92,7 +92,6 @@ const useConceptUpdatePending = () => {
           }
 
           const result = await processPendingApproval({ approval, deps, items: orderedItems })
-          const isMorePending = pendingConcept.length !== pendingItems.length
 
           if (approval === PENDING.APPROVAL.ACCEPT && nameChangeType === REASSIGN) {
             const renameItem = pendingItems.find(isPendingName)
@@ -108,6 +107,8 @@ const useConceptUpdatePending = () => {
           }
 
           const { concepts, pendingHistory: updatedPendingHistory, removed, updated } = result
+          const listedIds = new Set([...pendingConcept, ...pendingParent].map(item => item.id))
+          const isMorePending = updatedPendingHistory.some(item => listedIds.has(item.id))
 
           const conceptName = staleConcept.name
           const optimisticConcept = concepts?.[conceptName]

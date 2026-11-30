@@ -1,12 +1,12 @@
 import { isPendingName } from '@/lib/concept/state/name'
-import { pendingRenameOf } from '@/lib/concept/pending/pendingNames'
+import { isRenameOfChildAdd, pendingRenameOf } from '@/lib/concept/pending/pendingNames'
 import { ACTION } from '@/lib/constants'
 import { HISTORY_FIELD } from '@/lib/constants/historyField.js'
 import { PENDING } from '@/lib/constants/pending.js'
 import { isPendingAdd, isPendingDelete } from '@/lib/model/history'
 
 const childAddDependents = (add, pendingHistory) => {
-  const rename = pendingRenameOf(pendingHistory, add.recordedName)
+  const rename = pendingRenameOf(pendingHistory, add)
   return pendingHistory.filter(
     item =>
       (item.field === HISTORY_FIELD.PARENT && item.action === ACTION.EDIT && item.concept === add.newValue) ||
@@ -15,7 +15,7 @@ const childAddDependents = (add, pendingHistory) => {
 }
 
 const renamedChildAdds = (rename, pendingHistory) =>
-  pendingHistory.filter(item => isPendingAdd(item) && item.recordedName === rename.oldValue)
+  pendingHistory.filter(item => isPendingAdd(item) && isRenameOfChildAdd(rename, item))
 
 const deletedChildAdds = (deletion, pendingHistory) =>
   pendingHistory.filter(item => isPendingAdd(item) && item.newValue === deletion.oldValue)
