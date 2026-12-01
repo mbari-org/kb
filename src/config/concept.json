@@ -34,7 +34,6 @@
       "PENDING_DELETE": "Concept has a Pending Delete",
       "STAGED_NAME": "Not available with Staged Change Name",
       "STAGED_PARENT": "Not available with Staged Change Parent",
-      "STAGED_CHILDREN": "Not available with Staged Add Child",
       "STAGED_DELETE": "A Delete Concept action is already in progress"
     }
   },

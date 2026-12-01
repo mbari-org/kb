@@ -248,4 +248,24 @@ describe('useHierarchyChoices', () => {
 
     expect(result.current.disableDelete).toBe(false)
   })
+
+  it('allows change parent with a staged add child', () => {
+    const concept = { name: 'dingo', children: [] }
+    const stagedState = {
+      ...baseStaged,
+      children: [{ action: CONCEPT_STATE.CHILD.ADD, name: 'pup' }],
+    }
+    const pendingMap = {
+      [PENDING.DATA.CONCEPT]: [],
+      [PENDING.DATA.PARENT]: [],
+    }
+
+    const { result } = renderHook(() => useHierarchyChoices(), {
+      wrapper: wrapperFor({ concept, pendingMap, stagedState }),
+    })
+
+    expect(result.current.hasStagedChildren).toBe(true)
+    expect(result.current.disableChangeParent).toBe(false)
+    expect(result.current.disableChangeParentReason).toBeNull()
+  })
 })

@@ -59,8 +59,7 @@ const useHierarchyChoices = () => {
     pendingHierarchy.parent && DISABLED.PENDING_DELETE,
     pendingHierarchy.parentChange && DISABLED.PENDING_PARENT,
     hasStagedDelete && DISABLED.STAGED_DELETE,
-    hasStagedParent && DISABLED.STAGED_PARENT,
-    hasStagedChildren && DISABLED.STAGED_CHILDREN
+    hasStagedParent && DISABLED.STAGED_PARENT
   )
 
   const disableAddChildReason = null
