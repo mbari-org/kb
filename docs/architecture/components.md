@@ -118,7 +118,7 @@ Provider responsibilities:
   on-demand), templates, pending history, `explicitConcepts`; `refreshData(type)`.
 - **`ConceptProvider`** — the editing state machine: `concept` + immutable `initialState`
   + `stagedState` reducer; `staged/edit/` (reducer, `useModifyConcept` reset-confirm
-  flow), `staged/save/` (`useSaveStaged`, `useReloadConcept` for outcome-unknown reloads, 8
+  flow), `staged/save/` (`useSaveStaged`, `useCommitStaged`, `useReloadConcept` for outcome-unknown reloads, 8
   `submitter/*`, 5 `applier/*`, `applyRenameSideEffects`, `remapConceptName`), `pending/`
   (`useConceptPending`, `useConceptUpdatePending`,
   `approve/*` + `reject/*` pure mutators). Provides `ConceptContext` +

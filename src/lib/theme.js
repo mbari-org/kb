@@ -1,5 +1,5 @@
 import { grey } from '@mui/material/colors'
-import { alpha, createTheme } from '@mui/material/styles'
+import { alpha, createTheme, darken } from '@mui/material/styles'
 
 import color from '@/config/color.json'
 
@@ -7,6 +7,7 @@ const { palette } = createTheme()
 const { augmentColor } = palette
 const addColor = color => augmentColor({ color: { main: color } })
 const paper = color.COLOR.BACKGROUND
+const autofillBackground = darken(paper, 0.06)
 
 const buttonColors = {
   approve: addColor(color.COLOR.BUTTON.APPROVE),
@@ -150,6 +151,16 @@ const theme = createTheme({
         root: {
           '& .MuiInputLabel-formControl': {
             color: '#888888',
+          },
+        },
+      },
+    },
+    MuiInputBase: {
+      styleOverrides: {
+        input: {
+          // Browsers paint autofilled inputs light blue; keep them on the filled-input grey.
+          '&:-webkit-autofill, &:-webkit-autofill:hover, &:-webkit-autofill:focus': {
+            WebkitBoxShadow: `0 0 0 1000px ${autofillBackground} inset`,
           },
         },
       },

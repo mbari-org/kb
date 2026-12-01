@@ -5,5 +5,6 @@
   "LABEL": "DELETE CONCEPT",
   "MUST_REASSIGN": "Related data must be reassigned to another concept.",
   "NO_RELATED_DATA": "This Concept has no related Annotations or Knowledge Base data.",
-  "REASSIGN_TO": "Reassign To"
+  "REASSIGN_TO": "Reassign To",
+  "SAVES_STAGED": "Staged edits will be saved before the delete is requested."
 }

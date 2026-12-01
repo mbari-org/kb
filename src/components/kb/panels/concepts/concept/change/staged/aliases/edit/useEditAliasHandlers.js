@@ -1,9 +1,10 @@
-import { use, useCallback } from 'react'
+import { use, useCallback, useRef } from 'react'
 
 import ConceptStagedContext from '@/contexts/panels/concepts/ConceptStagedContext'
 import ConceptModalContext from '@/contexts/panels/concepts/modal/ConceptModalContext'
 import ConceptModalDataContext from '@/contexts/panels/concepts/modal/ConceptModalDataContext'
 import useDebounce from '@/lib/hooks/useDebounce'
+import useConceptNameValidate from '@/components/kb/panels/concepts/concept/change/staged/useConceptNameValidate'
 
 import { hasTrueValue } from '@/lib/utils'
 
@@ -12,7 +13,11 @@ const useEditAliasHandlers = (formAlias, setFormAlias, stagedAlias) => {
   const { closeModal, setModalData } = use(ConceptModalContext)
   const { modalData } = use(ConceptModalDataContext)
 
-  // Debounced function to update modalData (for validation and external components)
+  const { isValidName } = useConceptNameValidate(formAlias, modalData.modified)
+
+  // Current modified flags; modalData.modified lags behind by the debounce
+  const modifiedRef = useRef(modalData.modified)
+
   const debouncedUpdateModalData = useDebounce(
     useCallback(
       (updatedAlias, modified) => {
@@ -26,19 +31,21 @@ const useEditAliasHandlers = (formAlias, setFormAlias, stagedAlias) => {
     event => {
       event.preventDefault()
 
-      const { action, aliasIndex, aliasItem } = modalData
+      if (modifiedRef.current.name && !isValidName) return
+
+      const { action, aliasIndex } = modalData
 
       modifyConcept({
         type: action,
         update: {
           aliasIndex,
-          aliasItem,
+          aliasItem: formAlias,
         },
       })
 
       closeModal(true)
     },
-    [closeModal, modalData, modifyConcept]
+    [closeModal, formAlias, isValidName, modalData, modifyConcept]
   )
 
   const handleChange = useCallback(
@@ -49,20 +56,17 @@ const useEditAliasHandlers = (formAlias, setFormAlias, stagedAlias) => {
         [field]: value,
       }
 
-      // Immediate UI update
       setFormAlias(updatedAlias)
 
-      // Check if field is modified compared to staged alias
       const fieldIsModified = updatedAlias[field] !== stagedAlias[field]
-      const updatedModified = { ...modalData.modified, [field]: fieldIsModified }
+      const updatedModified = { ...modifiedRef.current, [field]: fieldIsModified }
+      modifiedRef.current = updatedModified
 
-      // Check if any field is modified
       const _modified = hasTrueValue(updatedModified)
 
-      // Debounced modalData update (for validation, Actions component, etc.)
       debouncedUpdateModalData(updatedAlias, updatedModified)
     },
-    [stagedAlias, formAlias, modalData.modified, setFormAlias, debouncedUpdateModalData]
+    [stagedAlias, formAlias, setFormAlias, debouncedUpdateModalData]
   )
 
   return {

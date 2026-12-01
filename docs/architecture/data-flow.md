@@ -122,8 +122,11 @@ file and function that implements it.
    `handleSpecialAction()` completes any pending guarded action (concept/panel change,
    logout, refresh).
 2. `useSaveStaged` (`src/contexts/panels/concepts/staged/save/useSaveStaged.js:32`) wraps
-   everything in `withProcessing(PROCESSING.SAVE)`; dependencies gathered via
-   `useUpdatesContext`.
+   `useCommitStaged` (`useCommitStaged.js`, steps 3-8, no modal close) in
+   `withProcessing(PROCESSING.SAVE)` and `enqueueConceptMutation`, then closes the modal.
+   Non-admin Delete Concept (`name/delete/DeleteConceptActions.jsx`) runs `useCommitStaged`
+   first when the concept has staged edits, so those edits land as pending items ahead of
+   the Delete Child pending item. Dependencies are gathered via `useUpdatesContext`.
 3. `submitStaged` (`submitStaged.js`) — computes `stateUpdatesInfo(initialState,
    stagedState)` for diff/display helpers, builds a chrono journal via
    `buildStagedJournal` (`src/lib/concept/state/stagedJournal.js`) ordered by

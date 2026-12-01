@@ -17,9 +17,12 @@ import UserContext from '@/contexts/user/UserContext'
 import { applyResults, preSideEffects, postSideEffects } from './deletionSideEffects'
 
 import useConceptUpdatePending from '@/contexts/panels/concepts/pending/useConceptUpdatePending'
+import useCommitStaged from '@/contexts/panels/concepts/staged/save/useCommitStaged'
+import { relatedDataCounts } from '@/components/kb/panels/concepts/concept/change/staged/name/relatedDataCounts'
 
 import { deleteConceptById as apiDeleteConceptById, normalizeConcept } from '@/lib/api/concept'
 import enqueueConceptMutation from '@/lib/concept/enqueueConceptMutation'
+import { isStateModified } from '@/lib/concept/state/state'
 import { pendingChild } from '@/lib/model/history'
 import {
   deleteConcept as deleteTaxonomyConcept,
@@ -40,7 +43,7 @@ const { CANCEL, CONFIRM, DELETE } = CONFIG.BUTTON
 const DeleteConceptActions = () => {
   const { apiFns } = use(ConfigContext)
   const { concept, initialState, pending, setEditing } = use(ConceptContext)
-  const { modifyConcept } = use(ConceptStagedContext)
+  const { modifyConcept, stagedState } = use(ConceptStagedContext)
   const { closeModal, setModalData, withProcessing } = use(ConceptModalContext)
   const { modalData } = use(ConceptModalDataContext)
   const {
@@ -59,6 +62,13 @@ const DeleteConceptActions = () => {
   const { getPreferences, isAdmin } = use(UserContext)
 
   const updatePending = useConceptUpdatePending()
+  const commitStaged = useCommitStaged()
+  const hasStagedEdits = isStateModified({ initialState, stagedState })
+  const commitForDelete = async () => {
+    const committed = await commitStaged()
+    const committedCounts = await relatedDataCounts({ apiFns, concept: committed.concept, getReferences })
+    return { concept: committed.concept, relatedDataCounts: committedCounts, taxonomy: committed.taxonomy }
+  }
   const pendingAdd = pendingChild(pending(PENDING.DATA.PARENT), concept.name)
 
   const isConfirm = modalData?.alertType === 'delete'
@@ -95,13 +105,14 @@ const DeleteConceptActions = () => {
       case CONFIRM: {
         if (!isAdmin) {
           await withProcessing(
-            async () => {
-              await apiFns.apiWrite(apiDeleteConceptById, concept.id)
-              await refreshPanelData(PANEL_DATA.PENDING_HISTORY)
-              modifyConcept({ type: CONCEPT_STATE.INITIAL, update: { ...initialState } })
-              setEditing(false)
-              closeModal(true)
-            },
+            () =>
+              enqueueConceptMutation(async () => {
+                if (hasStagedEdits) await commitStaged()
+                await apiFns.apiWrite(apiDeleteConceptById, concept.id)
+                await refreshPanelData(PANEL_DATA.PENDING_HISTORY)
+                setEditing(false)
+                closeModal(true)
+              }),
             PROCESSING.DELETE,
             PROCESSING.ARG.CONCEPT
           )
@@ -162,13 +173,21 @@ const DeleteConceptActions = () => {
         await withProcessing(
           () =>
             enqueueConceptMutation(async () => {
-              const preDeleteResults = await preSideEffects(deleteConceptContext)
+              const target = hasStagedEdits
+                ? await commitForDelete()
+                : { concept, relatedDataCounts: modalData.relatedDataCounts, taxonomy }
+              const targetContext = {
+                ...deleteConceptContext,
+                concept: target.concept,
+                relatedDataCounts: target.relatedDataCounts,
+              }
+              const preDeleteResults = await preSideEffects(targetContext)
               const { closestConcept, taxonomy: updatedTaxonomy } = await deleteTaxonomyConcept(
-                taxonomy,
-                concept,
+                target.taxonomy,
+                target.concept,
                 apiFns
               )
-              const postDeleteResults = await postSideEffects(deleteConceptContext)
+              const postDeleteResults = await postSideEffects(targetContext)
 
               const results = { ...preDeleteResults, ...postDeleteResults }
 
@@ -191,9 +210,8 @@ const DeleteConceptActions = () => {
 
               updateTaxonomy(updatedTaxonomy)
 
-              modifyConcept({ type: CONCEPT_STATE.INITIAL, update: { ...initialState } })
               closeModal(true, () => {
-                conceptSelection.removeName(concept.name)
+                conceptSelection.removeName(target.concept.name)
                 updateSelected({ concept: closestConcept.name })
                 setClearTemplateFilters(true)
               })

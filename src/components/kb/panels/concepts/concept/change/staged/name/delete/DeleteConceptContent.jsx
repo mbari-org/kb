@@ -16,13 +16,17 @@ import TaxonomyContext from '@/contexts/taxonomy/TaxonomyContext'
 import UserContext from '@/contexts/user/UserContext'
 
 import { isStateModified } from '@/lib/concept/state/state'
+import { pendingChild } from '@/lib/model/history'
+
+import { ACTION } from '@/lib/constants'
+import { PENDING } from '@/lib/constants/pending.js'
 
 import CONFIG from '@/lib/config'
 
 const { MODALS } = CONFIG.PANELS.CONCEPTS
 
 const DeleteConceptContent = () => {
-  const { concept, initialState } = use(ConceptContext)
+  const { concept, initialState, pending } = use(ConceptContext)
   const { stagedState } = use(ConceptStagedContext)
   const { setModalData } = use(ConceptModalContext)
   const { modalData } = use(ConceptModalDataContext)
@@ -35,6 +39,8 @@ const DeleteConceptContent = () => {
   const { relatedDataCounts, isLoading } = modalData
   const hasRelatedData = relatedDataCounts?.some(count => count.value > 0)
   const hasStagedEdits = isStateModified({ initialState, stagedState })
+  const pendingAdd = pendingChild(pending(PENDING.DATA.PARENT), concept.name)
+  const discardsStaged = isAdmin && (Boolean(modalData.pendingDelete) || pendingAdd?.action === ACTION.ADD)
 
   const omitChoices = useMemo(() => [concept.name, ...concept.alternateNames], [concept])
 
@@ -73,7 +79,11 @@ const DeleteConceptContent = () => {
       {!modalData.isLoading && hasRelatedData && (
         <Typography align='center'>{MODALS.HIERARCHY.DELETE_CONCEPT.MUST_REASSIGN}</Typography>
       )}
-      {hasStagedEdits && <Typography align='center'>{MODALS.HIERARCHY.DELETE_CONCEPT.DISCARDS_STAGED}</Typography>}
+      {hasStagedEdits && (
+        <Typography align='center'>
+          {discardsStaged ? MODALS.HIERARCHY.DELETE_CONCEPT.DISCARDS_STAGED : MODALS.HIERARCHY.DELETE_CONCEPT.SAVES_STAGED}
+        </Typography>
+      )}
 
       {isLoading && <ProcessingMsg message={CONFIG.UI.LOADING.RELATED_DATA} />}
       {!modalData.isLoading && hasRelatedData && <RelatedDataCounts relatedDataCounts={relatedDataCounts} />}
