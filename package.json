@@ -1,7 +1,7 @@
 {
   "name": "kb",
   "private": true,
-  "version": "2026.11.19-1659",
+  "version": "2026.12.02-1832",
   "type": "module",
   "homepage": "/kbeditor",
   "dependencies": {
