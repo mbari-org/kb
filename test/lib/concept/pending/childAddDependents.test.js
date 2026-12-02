@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { implicitDeleteRejects, withDependents } from '@/lib/concept/pending/childAddDependents'
+import { implicitAddAccepts, implicitDeleteRejects, withDependents } from '@/lib/concept/pending/childAddDependents'
 
 import { PENDING } from '@/lib/constants/pending.js'
 
@@ -149,5 +149,23 @@ describe('implicitDeleteRejects', () => {
   it('returns nothing when approving a delete or rejecting an add', () => {
     expect(implicitDeleteRejects(PENDING.APPROVAL.ACCEPT, [spinDelete], [addItem, spinDelete])).toEqual([])
     expect(implicitDeleteRejects(PENDING.APPROVAL.REJECT, [addItem], [addItem, spinDelete])).toEqual([])
+  })
+})
+
+describe('implicitAddAccepts', () => {
+  const spinDelete = { id: 'spin-delete', concept: 'data file', field: 'Concept.child', action: 'Delete', oldValue: 'spin' }
+  const otherParentDelete = { id: 'other-delete', concept: 'object', field: 'Concept.child', action: 'Delete', oldValue: 'spin' }
+
+  it('returns the pending add of the rejected delete child under the same parent', () => {
+    expect(implicitAddAccepts(PENDING.APPROVAL.REJECT, [spinDelete], [addItem, spinDelete])).toEqual([addItem])
+  })
+
+  it('returns nothing when approving a delete or rejecting an add', () => {
+    expect(implicitAddAccepts(PENDING.APPROVAL.ACCEPT, [spinDelete], [addItem, spinDelete])).toEqual([])
+    expect(implicitAddAccepts(PENDING.APPROVAL.REJECT, [addItem], [addItem, spinDelete])).toEqual([])
+  })
+
+  it('returns nothing when the matching add is under a different parent', () => {
+    expect(implicitAddAccepts(PENDING.APPROVAL.REJECT, [otherParentDelete], [addItem, otherParentDelete])).toEqual([])
   })
 })

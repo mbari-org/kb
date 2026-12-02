@@ -935,6 +935,113 @@ describe('useConceptUpdatePending', () => {
     ])
   })
 
+  it('rejecting a pending delete accepts its pending add first, then rejects the delete', async () => {
+    const addItem = {
+      id: 'add',
+      concept: 'root',
+      field: 'Concept.child',
+      action: 'Add',
+      newValue: 'pending-concept',
+      creationTimestamp: '2026-11-27T09:56:00Z',
+    }
+    const deleteItem = {
+      id: 'delete',
+      concept: 'root',
+      field: 'Concept.child',
+      action: 'Delete',
+      oldValue: 'pending-concept',
+      creationTimestamp: '2026-11-27T10:59:00Z',
+    }
+    const withProcessing = vi.fn(async work => work())
+
+    processPendingApprovalMock.mockImplementation(async () => ({
+      concepts: {},
+      pendingHistory: [],
+      removed: [],
+      updated: ['root'],
+    }))
+
+    const { wrapper } = buildWrapper({
+      conceptEditsRefresh: vi.fn(),
+      getConcept: vi.fn(() => ({ name: 'pending-concept', parent: 'root' })),
+      parentPendingItems: [addItem, deleteItem],
+      pendingHistory: [addItem, deleteItem],
+      pendingItems: [],
+      refreshData: vi.fn(),
+      setConcept: vi.fn(async () => {}),
+      updateSelected: vi.fn(),
+      withProcessing,
+    })
+
+    const { result } = renderHook(() => useConceptUpdatePending(), { wrapper })
+
+    await act(async () => {
+      await result.current({ approval: PENDING.APPROVAL.REJECT, pendingIds: ['delete'] })
+    })
+
+    expect(approvedBatches()).toEqual([
+      [PENDING.APPROVAL.ACCEPT, ['add']],
+      [PENDING.APPROVAL.REJECT, ['delete']],
+    ])
+  })
+
+  it('reject all accepts the pending add and rejects the delete with the other items', async () => {
+    const addItem = {
+      id: 'add',
+      concept: 'root',
+      field: 'Concept.child',
+      action: 'Add',
+      newValue: 'pending-concept',
+      creationTimestamp: '2026-11-27T09:56:00Z',
+    }
+    const mediaItem = {
+      id: 'media',
+      concept: 'pending-concept',
+      field: 'Media',
+      action: 'Edit',
+      creationTimestamp: '2026-11-27T09:57:00Z',
+    }
+    const deleteItem = {
+      id: 'delete',
+      concept: 'root',
+      field: 'Concept.child',
+      action: 'Delete',
+      oldValue: 'pending-concept',
+      creationTimestamp: '2026-11-27T10:59:00Z',
+    }
+    const withProcessing = vi.fn(async work => work())
+
+    processPendingApprovalMock.mockImplementation(async () => ({
+      concepts: {},
+      pendingHistory: [],
+      removed: [],
+      updated: ['root'],
+    }))
+
+    const { wrapper } = buildWrapper({
+      conceptEditsRefresh: vi.fn(),
+      getConcept: vi.fn(() => ({ name: 'pending-concept', parent: 'root' })),
+      parentPendingItems: [addItem, deleteItem],
+      pendingHistory: [addItem, deleteItem, mediaItem],
+      pendingItems: [mediaItem],
+      refreshData: vi.fn(),
+      setConcept: vi.fn(async () => {}),
+      updateSelected: vi.fn(),
+      withProcessing,
+    })
+
+    const { result } = renderHook(() => useConceptUpdatePending(), { wrapper })
+
+    await act(async () => {
+      await result.current({ approval: PENDING.APPROVAL.REJECT, pendingIds: ['delete', 'add', 'media'] })
+    })
+
+    expect(approvedBatches()).toEqual([
+      [PENDING.APPROVAL.ACCEPT, ['add']],
+      [PENDING.APPROVAL.REJECT, ['media', 'delete']],
+    ])
+  })
+
   it('approve all rejects the pending delete and approves the add with the other items', async () => {
     const addItem = {
       id: 'add',

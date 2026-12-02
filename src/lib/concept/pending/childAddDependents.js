@@ -69,4 +69,20 @@ const implicitDeleteRejects = (approval, items, pendingHistory) => {
   }
 }
 
-export { childAddDependents, implicitDeleteRejects, withDependents }
+const implicitAddAccepts = (approval, items, pendingHistory) => {
+  switch (approval) {
+    case PENDING.APPROVAL.REJECT:
+      return items
+        .filter(isPendingDelete)
+        .flatMap(deletion =>
+          pendingHistory.filter(
+            item => isPendingAdd(item) && item.concept === deletion.concept && item.newValue === deletion.oldValue
+          )
+        )
+
+    default:
+      return []
+  }
+}
+
+export { childAddDependents, implicitAddAccepts, implicitDeleteRejects, withDependents }

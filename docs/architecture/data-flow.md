@@ -183,6 +183,13 @@ pending items sorted by `creationTimestamp`, each with a self-describing title
 `pendingFieldLabel` in `src/lib/model/history.js`) and per-item approve/reject only — no
 group level. Approve/Reject All remain modal-level actions in `PendingActions.jsx`.
 
+Not all pending fields are deferred equally. A Change Parent takes effect on ONI at
+submit time — the concept already sits under its new parent while the `Concept.parent`
+record (`oldValue` → `newValue`, rendered old-first by `pendingActionValue`) awaits
+approval; the record is the approval trail of an already-live change. Comparing that
+delta against the current tree therefore looks inverted but is not. Adds and deletes,
+by contrast, are truly deferred until approved.
+
 1. Entry hooks: `useConceptUpdatePending`
    (`src/contexts/panels/concepts/pending/useConceptUpdatePending.js`) maps selected
    pending ids to items, orders them (accept replays in creation order with Add first

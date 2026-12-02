@@ -13,7 +13,7 @@ import {
   relatedDataCounts,
 } from '@/components/kb/panels/concepts/concept/change/staged/name/relatedDataCounts'
 
-import { childAddDependents, implicitDeleteRejects, withDependents } from '@/lib/concept/pending/childAddDependents'
+import { childAddDependents, implicitAddAccepts, implicitDeleteRejects, withDependents } from '@/lib/concept/pending/childAddDependents'
 import orderPendingBatch from '@/lib/concept/pending/orderPendingBatch'
 import processPendingApproval from '@/lib/concept/pending/processPendingApproval'
 import { isRenameRejectBlocked } from '@/lib/concept/pending/renameRejectBlocked'
@@ -48,9 +48,11 @@ const useConceptUpdatePending = () => {
       )
       const implicitRejects = implicitDeleteRejects(approval, selectedItems, pendingHistory)
       const implicitRejectIds = new Set(implicitRejects.map(item => item.id))
+      const implicitAccepts = implicitAddAccepts(approval, selectedItems, pendingHistory)
+      const implicitAcceptIds = new Set(implicitAccepts.map(item => item.id))
       const pendingItems = withDependents(
         approval,
-        selectedItems.filter(item => !implicitRejectIds.has(item.id)),
+        selectedItems.filter(item => !implicitRejectIds.has(item.id) && !implicitAcceptIds.has(item.id)),
         pendingHistory
       )
 
@@ -58,6 +60,10 @@ const useConceptUpdatePending = () => {
         async () => {
           if (approval === PENDING.APPROVAL.ACCEPT && implicitRejects.length > 0) {
             await processPendingApproval({ approval: PENDING.APPROVAL.REJECT, deps, items: implicitRejects })
+          }
+
+          if (approval === PENDING.APPROVAL.REJECT && implicitAccepts.length > 0) {
+            await processPendingApproval({ approval: PENDING.APPROVAL.ACCEPT, deps, items: implicitAccepts })
           }
 
           const addItem = pendingItems.find(isPendingAdd)
